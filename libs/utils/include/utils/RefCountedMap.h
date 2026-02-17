@@ -19,10 +19,10 @@
 #include <utils/Panic.h>
 #include <utils/compiler.h>
 #include <utils/debug.h>
+#include <utils/LruCache.h>
 
 #include <tsl/robin_map.h>
 
-#include <optional>
 #include <type_traits>
 #include <utility>
 
@@ -99,6 +99,8 @@ class RefCountedMap {
             "Attempted to get missing value";
 
 public:
+    explicit RefCountedMap(size_t capacity = 0) : mLruCache(capacity) {}
+
     /** Acquire and return a value by key, initializing it with F if it doesn't exist.
      *
      * If F returns NullValue{}(), this indicates a failure to create the object. If T is a value
@@ -111,6 +113,14 @@ public:
             it.value().referenceCount++;
             return &deref(it.value().value);
         }
+
+        if (T* cached = mLruCache.get(key)) {
+            if (*cached != NullValue{}()) {
+                T val = std::move(*cached);
+                return &deref(mMap.insert({ key, Entry{ 1, std::move(val) } }).first.value().value);
+            }
+        }
+
         T r = factory();
         if (r == NullValue{}()) {
             return nullptr;
@@ -138,6 +148,14 @@ public:
             it.value().referenceCount++;
             return &deref(it.value().value);
         }
+
+        if (T* cached = mLruCache.get(key)) {
+            if (*cached != NullValue{}()) {
+                T val = std::move(*cached);
+                return &deref(mMap.insert({ key, Entry{ 1, std::move(val) } }).first.value().value);
+            }
+        }
+
         // TODO: how to use above computed hash here?
         mMap.insert({ key, Entry{ 1, NullValue{}() } });
         return nullptr;
@@ -156,8 +174,17 @@ public:
         auto it = mMap.find(key, hash);
         FILAMENT_CHECK_PRECONDITION(it != mMap.end()) << MISSING_ENTRY_ERROR_STRING;
         if (--it.value().referenceCount == 0) {
-            if (it.value().value != NullValue{}()){
-                releaser(deref(it.value().value));
+            if (mLruCache.capacity() > 0) {
+                auto adapter = [releaser](T&& v) {
+                    if (v != NullValue{}()) {
+                        releaser(deref(v));
+                    }
+                };
+                mLruCache.put(key, std::move(it.value().value), adapter);
+            } else {
+                if (it.value().value != NullValue{}()){
+                    releaser(deref(it.value().value));
+                }
             }
             // TODO: change to erase_fast
             mMap.erase(it);
@@ -177,6 +204,9 @@ public:
         auto it = mMap.find(key, hash);
         FILAMENT_CHECK_PRECONDITION(it != mMap.end()) << MISSING_ENTRY_ERROR_STRING;
         if (--it.value().referenceCount == 0) {
+            if (mLruCache.capacity() > 0) {
+                mLruCache.put(key, std::move(it.value().value), [](T&&){});
+            }
             // TODO: change to erase_fast
             mMap.erase(it);
         }
@@ -194,6 +224,14 @@ public:
     template<typename F>
     TValue* UTILS_NULLABLE get(KeyRef key, size_t hash, F factory) {
         auto it = mMap.find(key, hash);
+        if (it == mMap.end()) {
+             if (T* cached = mLruCache.get(key)) {
+                  if (*cached != NullValue{}()) {
+                      T val = std::move(*cached);
+                      return &deref(mMap.insert({ key, Entry{ 1, std::move(val) } }).first.value().value);
+                  }
+             }
+        }
         FILAMENT_CHECK_PRECONDITION(it != mMap.end()) << MISSING_ENTRY_ERROR_STRING;
         const T nullValue = NullValue{}();
         if (it.value().value == nullValue) {
@@ -217,7 +255,15 @@ public:
      * Panics if no entry found in map.
      */
     TValue& get(KeyRef key, size_t hash) {
-        auto it = mMap.find(key);
+        auto it = mMap.find(key, hash);
+        if (it == mMap.end()) {
+             if (T* cached = mLruCache.get(key)) {
+                  if (*cached != NullValue{}()) {
+                      T val = std::move(*cached);
+                      return deref(mMap.insert({ key, Entry{ 1, std::move(val) } }).first.value().value);
+                  }
+             }
+        }
         FILAMENT_CHECK_PRECONDITION(it != mMap.end()) << MISSING_ENTRY_ERROR_STRING;
         FILAMENT_CHECK_PRECONDITION(it.value().value != NullValue{}())
                 << MISSING_VALUE_ERROR_STRING;
@@ -241,8 +287,9 @@ public:
 
 private:
     Map mMap;
+    utils::LruCache<Key, T, Hash> mLruCache;
 };
 
-}
+} // utils
 
 #endif  // TNT_UTILS_REFCOUNTEDMAP_H

@@ -261,3 +261,64 @@ TEST(RefCountedMapTest, SmartPointerType_PanicsIfGetsNullValue) {
     ASSERT_DEATH(map.get(1), "");
 }
 #endif // GTEST_HAS_DEATH_TEST
+
+/* LRU Cache Recycling */
+
+TEST(RefCountedMapTest, LruRecycling) {
+    RefCountedMap<KeyType, SmartPointerType> map(1);
+    bool factoryCalled = false;
+    auto factory = [&]() {
+        factoryCalled = true;
+        return std::make_unique<size_t>(100);
+    };
+
+    // 1. Acquire K1. Ref=1.
+    ValueType* v1 = map.acquire(1, factory);
+    ASSERT_NE(v1, nullptr);
+    EXPECT_EQ(*v1, 100);
+    EXPECT_TRUE(factoryCalled);
+
+    // 2. Release K1. Ref=0. Should move to LRU.
+    map.release(1);
+    // map.empty() checks mMap. mMap should be empty.
+    EXPECT_TRUE(map.empty());
+
+    // 3. Acquire K1 again. Should come from LRU.
+    factoryCalled = false;
+    ValueType* v2 = map.acquire(1, factory);
+    ASSERT_NE(v2, nullptr);
+    EXPECT_EQ(*v2, 100);
+    // Factory should NOT be called.
+    EXPECT_FALSE(factoryCalled);
+    // Pointers should likely differ if unique_ptr was moved out and back?
+    // No, unique_ptr manages the same underlying pointer.
+    // Wait, RefCountedMap stores unique_ptr.
+    // LruCache stored the unique_ptr.
+    // We moved it back. The underlying pointer (ValueType*) should be the same.
+    EXPECT_EQ(v1, v2);
+
+    // 4. Release K1.
+    map.release(1);
+}
+
+TEST(RefCountedMapTest, LruRevivalViaGet) {
+    RefCountedMap<KeyType, ValueType> map(1);
+    
+    // Acquire. Ref=1.
+    map.acquire(1, []{ return 100; });
+    
+    // Release. Ref=0. LRU.
+    map.release(1);
+    EXPECT_TRUE(map.empty());
+    
+    // Get. Should revive. Ref=1.
+    ValueType& v = map.get(1);
+    EXPECT_EQ(v, 100);
+    EXPECT_FALSE(map.empty());
+    
+    // Release again.
+    map.release(1);
+    EXPECT_TRUE(map.empty());
+}
+
+
