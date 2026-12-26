@@ -918,7 +918,8 @@ void FRenderer::renderJob(DriverApi& driver, LinearAllocatorArena& arena, FView&
             .outputLuminance = hasFXAA || scaled, // ignored by translucent variants (false)
             .dithering = hasDithering,
             .ldrFormat = (hasColorGrading && (hasFXAA || scaled)) ?
-                    TextureFormat::RGBA8 : getLdrFormat(needsAlphaChannel)
+                    TextureFormat::RGBA8 : getLdrFormat(needsAlphaChannel),
+            .film = view.getFilmOptions()
     };
 
     // by construction (msaaSampleCount) both asSubpass and customResolve can't be true

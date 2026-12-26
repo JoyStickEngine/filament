@@ -20,6 +20,7 @@
 #define TNT_FILAMENT_VIEW_H
 
 #include <filament/FilamentAPI.h>
+#include <filament/FilmOptions.h>
 #include <filament/Options.h>
 
 #include <utils/compiler.h>
@@ -82,6 +83,7 @@ public:
     using FogOptions = filament::FogOptions;
     using DepthOfFieldOptions = filament::DepthOfFieldOptions;
     using VignetteOptions = filament::VignetteOptions;
+    using FilmOptions = filament::FilmOptions;
     using RenderQuality = filament::RenderQuality;
     using AmbientOcclusionOptions = filament::AmbientOcclusionOptions;
     using TemporalAntiAliasingOptions = filament::TemporalAntiAliasingOptions;
@@ -559,6 +561,20 @@ public:
      * @return the current vignette options for this view.
      */
     VignetteOptions getVignetteOptions() const noexcept;
+
+    /**
+     * JoyStickEngine: sets the film effects of the color grading pass. Off by default.
+     *
+     * @param options options
+     */
+    void setFilmOptions(FilmOptions options) noexcept;
+
+    /**
+     * JoyStickEngine: queries the film options.
+     *
+     * @return the current film options for this view.
+     */
+    FilmOptions getFilmOptions() const noexcept;
 
     /**
      * Enables or disables dithering in the post-processing stage. Enabled by default.

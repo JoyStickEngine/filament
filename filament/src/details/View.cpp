@@ -1894,6 +1894,13 @@ void FView::setVignetteOptions(VignetteOptions options) noexcept {
     mVignetteOptions = options;
 }
 
+void FView::setFilmOptions(FilmOptions options) noexcept {
+    options.grain = saturate(options.grain);
+    options.grainSize = clamp(options.grainSize, 1.0f, 8.0f);
+    options.grainResponse = saturate(options.grainResponse);
+    mFilmOptions = options;
+}
+
 View::PickingQuery& FView::pick(uint32_t const x, uint32_t const y, CallbackHandler* handler,
         PickingQueryResultCallback const callback) noexcept {
     FPickingQuery* pQuery = FPickingQuery::get(x, y, handler, callback);

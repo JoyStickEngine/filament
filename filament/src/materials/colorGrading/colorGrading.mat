@@ -62,6 +62,11 @@ material {
         },
         {
             type : float4,
+            name : film,
+            precision : high
+        },
+        {
+            type : float4,
             name : viewport,
             precision : high
         }
@@ -96,6 +101,7 @@ fragment {
 #include "../../../../shaders/src/inline_dithering.fs"
 #include "../../../../shaders/src/inline_vignette.fs"
 #include "colorGrading.fs"
+#include "film.fs"
 
 void dummy(){}
 
@@ -165,6 +171,11 @@ void postProcess(inout PostProcessInputs postProcess) {
 
     // Color grading
     color.rgb = colorGrade(materialParams_lut, color.rgb);
+
+    // Film grain
+    if (materialParams.film.x > 0.0) {
+        color.rgb = filmGrain(color.rgb, materialParams.film, materialParams.temporalNoise);
+    }
 
     // output in premultiplied alpha
 #if !POST_PROCESS_OPAQUE

@@ -3251,6 +3251,11 @@ FMaterialInstance* PostProcessManager::configureColorGradingMaterial(backend::Dr
     mi->setParameter("outputLuminance", colorGradingConfig.outputLuminance);
     mi->setParameter("temporalNoise", temporalNoise);
 
+    // JoyStickEngine: a grain strength of 1 is a quarter of the output range
+    FilmOptions const& film = colorGradingConfig.film;
+    mi->setParameter("film", float4{
+            film.grain * 0.25f, 1.0f / film.grainSize, film.grainResponse, 0.0f });
+
     return mi;
 }
 

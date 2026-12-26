@@ -23,6 +23,7 @@ set(PUBLIC_HDRS
         include/filament/Exposure.h
         include/filament/Fence.h
         include/filament/FilamentAPI.h
+        include/filament/FilmOptions.h
         include/filament/FramePacer.h
         include/filament/Frustum.h
         include/filament/IndexBuffer.h
@@ -505,6 +506,7 @@ add_custom_command(
         DEPENDS ../shaders/src/inline_dithering.fs
         DEPENDS ../shaders/src/inline_vignette.fs
         DEPENDS src/materials/colorGrading/colorGrading.fs
+        DEPENDS src/materials/colorGrading/film.fs
         APPEND
 )
 
@@ -513,6 +515,7 @@ add_custom_command(
         DEPENDS ../shaders/src/inline_dithering.fs
         DEPENDS ../shaders/src/inline_vignette.fs
         DEPENDS src/materials/colorGrading/colorGrading.fs
+        DEPENDS src/materials/colorGrading/film.fs
         APPEND
 )
 

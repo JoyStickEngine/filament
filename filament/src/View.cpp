@@ -315,6 +315,14 @@ View::VignetteOptions View::getVignetteOptions() const noexcept {
     return downcast(this)->getVignetteOptions();
 }
 
+void View::setFilmOptions(FilmOptions options) noexcept {
+    downcast(this)->setFilmOptions(options);
+}
+
+View::FilmOptions View::getFilmOptions() const noexcept {
+    return downcast(this)->getFilmOptions();
+}
+
 void View::setBlendMode(BlendMode const blendMode) noexcept {
     downcast(this)->setBlendMode(blendMode);
 }

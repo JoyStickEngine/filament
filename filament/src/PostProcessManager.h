@@ -35,6 +35,7 @@
 #include <private/filament/EngineEnums.h>
 #include <private/filament/Variant.h>
 
+#include <filament/FilmOptions.h>
 #include <filament/Options.h>
 #include <filament/Viewport.h>
 
@@ -85,6 +86,7 @@ public:
         bool outputLuminance{}; // Whether to output luminance in the alpha channel. Ignored by the TRANSLUCENT variant.
         bool dithering{};
         backend::TextureFormat ldrFormat{};
+        FilmOptions film{}; // JoyStickEngine
     };
 
     struct StructurePassConfig {

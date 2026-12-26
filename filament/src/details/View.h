@@ -502,6 +502,12 @@ public:
         return mVignetteOptions;
     }
 
+    void setFilmOptions(FilmOptions options) noexcept;
+
+    FilmOptions getFilmOptions() const noexcept {
+        return mFilmOptions;
+    }
+
     void setBlendMode(BlendMode const blendMode) noexcept {
         mBlendMode = blendMode;
     }
@@ -726,6 +732,7 @@ private:
     FogOptions mFogOptions;
     DepthOfFieldOptions mDepthOfFieldOptions;
     VignetteOptions mVignetteOptions;
+    FilmOptions mFilmOptions;
     TemporalAntiAliasingOptions mTemporalAntiAliasingOptions;
     MultiSampleAntiAliasingOptions mMultiSampleAntiAliasingOptions;
     ScreenSpaceReflectionsOptions mScreenSpaceReflectionsOptions;
