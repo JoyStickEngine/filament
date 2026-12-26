@@ -2989,7 +2989,12 @@ FrameGraphId<FrameGraphTexture> PostProcessManager::colorGrading(FrameGraph& fg,
                         configureColorGradingMaterial(driver, material, colorGrading, colorGradingConfig,
                                 vignetteOptions, output.width, output.height);
 
-                mi->setParameter("colorBuffer", colorTexture, { /* shader uses texelFetch */ });
+                // JoyStickEngine: color fringes read between the pixels
+                bool const hasFringe = colorGradingConfig.film.fringe > 0.0f;
+                mi->setParameter("colorBuffer", colorTexture, SamplerParams{
+                        .filterMag = hasFringe ? SamplerMagFilter::LINEAR : SamplerMagFilter::NEAREST,
+                        .filterMin = hasFringe ? SamplerMinFilter::LINEAR : SamplerMinFilter::NEAREST
+                });
                 mi->setParameter("bloomBuffer", bloomTexture, SamplerParams{
                         .filterMag = SamplerMagFilter::LINEAR,
                         .filterMin = SamplerMinFilter::LINEAR /* always read base level in shader */
@@ -3251,10 +3256,12 @@ FMaterialInstance* PostProcessManager::configureColorGradingMaterial(backend::Dr
     mi->setParameter("outputLuminance", colorGradingConfig.outputLuminance);
     mi->setParameter("temporalNoise", temporalNoise);
 
-    // JoyStickEngine: a grain strength of 1 is a quarter of the output range
+    // JoyStickEngine: a grain strength of 1 is a quarter of the output range, a fringe of 1
+    // reads red and blue 1% of the image away in the corners
     FilmOptions const& film = colorGradingConfig.film;
     mi->setParameter("film", float4{
-            film.grain * 0.25f, 1.0f / film.grainSize, film.grainResponse, 0.0f });
+            film.grain * 0.25f, 1.0f / film.grainSize, film.grainResponse,
+            film.fringe * 0.02f });
 
     return mi;
 }

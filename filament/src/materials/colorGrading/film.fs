@@ -13,7 +13,7 @@ float filmNoise(const highp vec2 grain, const highp float temporalNoise01) {
 }
 
 // Adds grain to a color in the output color space.
-// film: strength, 1 / size in pixels, response
+// film: strength, 1 / size in pixels, response (and the strength of the color fringes)
 vec3 filmGrain(const vec3 color, const highp vec4 film, const highp float temporalNoise01) {
     float noise = filmNoise(floor(gl_FragCoord.xy * film.y), temporalNoise01);
     float amount = film.x * (1.0 - film.z * saturate(luminance(color)));

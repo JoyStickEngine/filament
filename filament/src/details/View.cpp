@@ -1898,6 +1898,7 @@ void FView::setFilmOptions(FilmOptions options) noexcept {
     options.grain = saturate(options.grain);
     options.grainSize = clamp(options.grainSize, 1.0f, 8.0f);
     options.grainResponse = saturate(options.grainResponse);
+    options.fringe = saturate(options.fringe);
     mFilmOptions = options;
 }
 

@@ -896,6 +896,7 @@ void FRenderer::renderJob(DriverApi& driver, LinearAllocatorArena& arena, FView&
     const bool isSubpassPossible =
              msaaSampleCount <= 1 &&
              hasColorGrading &&
+             !(view.getFilmOptions().fringe > 0.0f) && // JoyStickEngine: reads neighbouring pixels
              !bloomOptions.enabled && !dofOptions.enabled && !taaOptions.enabled;
 
     // whether we're scaled at all

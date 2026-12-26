@@ -154,10 +154,29 @@ vec4 resolveFragment(const highp vec2 uv) {
 #endif
 }
 
+// JoyStickEngine: red is read further out and blue further in, more so towards the corners
+void colorFringe(const highp vec2 uv, inout vec3 color) {
+    highp vec2 a = uvToRenderTargetUV(materialParams.viewport.xy);
+    highp vec2 b = uvToRenderTargetUV(materialParams.viewport.xy + materialParams.viewport.zw);
+    highp vec2 halfTexel = 0.5 / vec2(textureSize(materialParams_colorBuffer, 0));
+    highp vec2 low = min(a, b) + halfTexel;
+    highp vec2 high = max(a, b) - halfTexel;
+    highp vec2 fromCenter = (uv - 0.5 * (a + b)) / materialParams.viewport.zw;
+    highp vec2 offset = fromCenter * (2.0 * dot(fromCenter, fromCenter) * materialParams.film.w)
+            * materialParams.viewport.zw;
+    color.r = resolveFragment(clamp(uv + offset, low, high)).r;
+    color.b = resolveFragment(clamp(uv - offset, low, high)).b;
+}
+
 void postProcess(inout PostProcessInputs postProcess) {
     highp vec2 uv = variable_vertex.xy;
 
     vec4 color = resolveFragment(uv);
+
+    // Color fringes
+    if (materialParams.film.w > 0.0) {
+        colorFringe(uv, color.rgb);
+    }
 
     // Bloom
     if (materialParams.bloom.x > 0.0) {
